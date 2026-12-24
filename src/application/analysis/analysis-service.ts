@@ -14,6 +14,7 @@ import type {
 import {
   AnalysisError,
   NOT_RECIPE_MESSAGE,
+  type AnalysisFailureDiagnostics,
   type GeneratedRecipeImageStore,
   type InstagramMediaRecipeFallback,
   type InstagramVideoRecipeFallback,
@@ -29,6 +30,25 @@ import {
 } from "./types.js";
 import { describeAnalysisFailure } from "./operational-failure.js";
 import { analysisSourceLink } from "./source-link.js";
+
+function incompleteMediaError(
+  message: string,
+  route: NonNullable<AnalysisFailureDiagnostics["sourceExtractionRoute"]>,
+  result: RecipeExtractionResult,
+): AnalysisError {
+  return new AnalysisError(
+    "SOURCE_CONTENT_UNAVAILABLE",
+    false,
+    message,
+    undefined,
+    {
+      sourceContentReason: "incomplete_extraction",
+      sourceExtractionRoute: route,
+      extractedIngredientCount: result.recipe.ingredients.length,
+      extractedStepCount: result.recipe.steps.length,
+    },
+  );
+}
 
 const PROCESSING_LEASE_MS = 660_000;
 
@@ -67,6 +87,7 @@ interface FallbackOptions {
   disabledCode: string;
   disabledMessage: string;
   incompleteMessage: string;
+  route: "instagram_media" | "tiktok_video";
 }
 
 interface RouteExecutionTrace {
@@ -196,12 +217,14 @@ export class RecipeAnalysisService {
 
     let routingDecision: JevRoutingDecision | null = null;
     let routingTrace: RouteExecutionTrace | null = null;
+    let sourceTextChars: number | undefined;
     const sourceUrl = sourceUrlForLogging(recipe.originalUrl);
 
     try {
       const source = await this.deps.sourceExtractor.extract(
         new URL(recipe.originalUrl),
       );
+      sourceTextChars = source.textForAi?.length ?? 0;
       routingDecision = this.deps.jevRouter
         ? await this.deps.jevRouter.route(source)
         : null;
@@ -355,17 +378,23 @@ export class RecipeAnalysisService {
         },
       });
       if (changed.count === 0) return this.resultAfterLostOwnership(recipeId);
+      const diagnostics =
+        analysisError.code === "SOURCE_CONTENT_UNAVAILABLE" &&
+        sourceTextChars !== undefined
+          ? { ...analysisError.diagnostics, sourceTextChars }
+          : analysisError.diagnostics;
       const operationalFailure = final
         ? describeAnalysisFailure({
             errorCode: analysisError.code,
             provider: analysisError.provider,
             attempt,
-            diagnostics: analysisError.diagnostics,
+            diagnostics,
           })
         : null;
       log(
         {
-          ...(analysisError.diagnostics ?? {}),
+          ...(diagnostics ?? {}),
+          sourceType: recipe.sourceType,
           recipeId,
           ...(sourceUrl ? { sourceUrl } : {}),
           analysisStatus: final ? "failed" : "pending",
@@ -484,10 +513,10 @@ export class RecipeAnalysisService {
       );
     const mediaResult = await this.deps.youtubeVideoFallback.extract(source);
     if (!hasRequiredRecipeContent(mediaResult))
-      throw new AnalysisError(
-        "SOURCE_CONTENT_UNAVAILABLE",
-        false,
+      throw incompleteMediaError(
         "YouTube video did not contain enough recipe information",
+        "youtube_video",
+        mediaResult,
       );
     return {
       result: textResult
@@ -516,10 +545,10 @@ export class RecipeAnalysisService {
       );
     const mediaResult = await fallback.extract(source);
     if (!hasRequiredRecipeContent(mediaResult))
-      throw new AnalysisError(
-        "SOURCE_CONTENT_UNAVAILABLE",
-        false,
+      throw incompleteMediaError(
         "Instagram media did not contain enough recipe information",
+        "instagram_media",
+        mediaResult,
       );
     return {
       result: textResult
@@ -546,10 +575,10 @@ export class RecipeAnalysisService {
       );
     const mediaResult = await this.deps.tiktokVideoFallback.extract(source);
     if (!hasRequiredRecipeContent(mediaResult))
-      throw new AnalysisError(
-        "SOURCE_CONTENT_UNAVAILABLE",
-        false,
+      throw incompleteMediaError(
         "TikTok video did not contain enough recipe information",
+        "tiktok_video",
+        mediaResult,
       );
     return {
       result: textResult
@@ -576,10 +605,10 @@ export class RecipeAnalysisService {
       );
     const mediaResult = await this.deps.tiktokPhotoAnalysis.extract(source);
     if (!hasRequiredRecipeContent(mediaResult))
-      throw new AnalysisError(
-        "SOURCE_CONTENT_UNAVAILABLE",
-        false,
+      throw incompleteMediaError(
         "TikTok photos did not contain enough recipe information",
+        "tiktok_photo_media",
+        mediaResult,
       );
     return {
       result: textResult
@@ -601,6 +630,7 @@ export class RecipeAnalysisService {
         disabledCode: "TIKTOK_MEDIA_ANALYSIS_DISABLED",
         disabledMessage:
           "TikTok title did not contain enough recipe information and video fallback is disabled",
+        route: "tiktok_video",
         incompleteMessage:
           "TikTok video did not contain enough recipe information",
       });
@@ -613,6 +643,7 @@ export class RecipeAnalysisService {
           disabledCode: "INSTAGRAM_MEDIA_FALLBACK_DISABLED",
           disabledMessage:
             "Instagram metadata did not contain enough recipe information and media fallback is disabled",
+          route: "instagram_media",
           incompleteMessage:
             "Instagram media did not contain enough recipe information",
         },
@@ -650,10 +681,10 @@ export class RecipeAnalysisService {
 
     const mediaResult = await fallback.extract(source);
     if (!hasRequiredRecipeContent(mediaResult))
-      throw new AnalysisError(
-        "SOURCE_CONTENT_UNAVAILABLE",
-        false,
+      throw incompleteMediaError(
         options.incompleteMessage,
+        options.route,
+        mediaResult,
       );
     return {
       result: textResult

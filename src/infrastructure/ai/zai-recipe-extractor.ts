@@ -92,6 +92,7 @@ export class ZaiRecipeExtractor
         false,
         "Source text is empty",
         "zai",
+        { sourceContentReason: "missing_text", sourceExtractionRoute: "text" },
       );
     return this.request(
       {

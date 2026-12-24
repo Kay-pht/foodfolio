@@ -103,6 +103,7 @@ const SOURCE_OPERATION_LABELS: Record<string, string> = {
   source_fetch: "取得元HTTP",
   tiktok_short_url: "TikTok短縮URL解決",
   tiktok_oembed: "TikTok oEmbed取得",
+  tiktok_photo_metadata: "TikTok写真メタデータ取得",
 };
 const SOURCE_STAGE_LABELS: Record<string, string> = {
   request: "接続・リクエスト",
@@ -110,6 +111,8 @@ const SOURCE_STAGE_LABELS: Record<string, string> = {
   response_status: "HTTP応答",
   response_body: "レスポンス本文",
   response_size: "レスポンスサイズ",
+  metadata_parse: "メタデータの読み取り",
+  metadata_validate: "メタデータの確認",
 };
 const SOURCE_CLASS_LABELS: Record<string, string> = {
   timeout: "タイムアウト",
@@ -149,12 +152,60 @@ const MEDIA_CLASS_LABELS: Record<string, string> = {
   unknown: "原因未分類",
 };
 
+const SOURCE_CONTENT_REASON_LABELS = {
+  missing_text: "解析対象の本文なし",
+  invalid_metadata: "取得元のメタデータ形式が不正",
+  missing_metadata: "取得元のメタデータなし",
+  invalid_url: "対応する取得元のURL形式と不一致",
+  missing_media: "解析対象のメディアなし",
+  missing_messages: "共有会話に対象メッセージなし",
+  response_too_large: "取得サイズの上限超過",
+  incomplete_extraction: "抽出結果の材料または作り方が不足",
+} satisfies Record<
+  NonNullable<AnalysisFailureDiagnostics["sourceContentReason"]>,
+  string
+>;
+
+const SOURCE_EXTRACTION_ROUTE_LABELS = {
+  text: "テキスト",
+  youtube_video: "YouTube動画",
+  instagram_media: "Instagramメディア",
+  tiktok_video: "TikTok動画",
+  tiktok_photo_media: "TikTok画像",
+} satisfies Record<
+  NonNullable<AnalysisFailureDiagnostics["sourceExtractionRoute"]>,
+  string
+>;
+
 function describeDiagnosticDetail(
   diagnostics: AnalysisFailureDiagnostics | undefined,
 ): string {
   if (!diagnostics) return "追加診断情報なし";
 
   const parts: string[] = [];
+  const contentReason = diagnostics.sourceContentReason;
+  if (
+    contentReason &&
+    Object.hasOwn(SOURCE_CONTENT_REASON_LABELS, contentReason)
+  )
+    parts.push(
+      `内容を利用できない理由: ${SOURCE_CONTENT_REASON_LABELS[contentReason]}`,
+    );
+  const route = diagnostics.sourceExtractionRoute;
+  if (route && Object.hasOwn(SOURCE_EXTRACTION_ROUTE_LABELS, route))
+    parts.push(`解析経路: ${SOURCE_EXTRACTION_ROUTE_LABELS[route]}`);
+  const measurements = [
+    [diagnostics.sourceDeclaredBytes, "サーバー申告サイズ", "バイト"],
+    [diagnostics.sourceObservedBytes, "実測取得サイズ", "バイト"],
+    [diagnostics.sourceLimitBytes, "サイズ上限", "バイト"],
+    [diagnostics.sourceTextChars, "入力本文", "文字"],
+    [diagnostics.extractedIngredientCount, "材料", "件"],
+    [diagnostics.extractedStepCount, "手順", "件"],
+  ] as const;
+  for (const [value, label, unit] of measurements) {
+    const count = validInteger(value, 0);
+    if (count !== undefined) parts.push(`${label}: ${count}${unit}`);
+  }
   const sourceOperation = diagnostics.sourceOperation
     ? SOURCE_OPERATION_LABELS[diagnostics.sourceOperation]
     : undefined;
@@ -199,6 +250,22 @@ function describeObservedFailure(
   input: AnalysisFailureDescriptionInput,
 ): FailureDetail | undefined {
   const diagnostics = input.diagnostics;
+  const reason = diagnostics?.sourceContentReason;
+  if (
+    input.errorCode === "SOURCE_CONTENT_UNAVAILABLE" &&
+    reason &&
+    Object.hasOwn(SOURCE_CONTENT_REASON_LABELS, reason)
+  )
+    return {
+      summary: `取得元の内容を解析に利用できませんでした（${SOURCE_CONTENT_REASON_LABELS[reason]}）。`,
+      nextAction:
+        reason === "response_too_large"
+          ? "取得サイズと上限を確認してください。"
+          : reason === "incomplete_extraction"
+            ? "元のメディアに材料と作り方があるか、抽出件数と照合してください。"
+            : "取得元の公開状態と、取得できる本文・メタデータを確認してください。",
+    };
+
   if (
     input.errorCode === "INSTAGRAM_MEDIA_METADATA_FAILED" ||
     input.errorCode === "INSTAGRAM_MEDIA_DOWNLOAD_FAILED"

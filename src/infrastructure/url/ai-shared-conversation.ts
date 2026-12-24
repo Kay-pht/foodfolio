@@ -292,6 +292,8 @@ export function parseChatGptShareHtml(
       "SOURCE_CONTENT_UNAVAILABLE",
       false,
       "ChatGPT shared conversation contains no visible user or assistant messages",
+      undefined,
+      { sourceContentReason: "missing_messages" },
     );
   return messages;
 }
@@ -327,6 +329,12 @@ async function bodyToBoundedText(
         "SOURCE_CONTENT_UNAVAILABLE",
         false,
         "Shared conversation response is too large",
+        undefined,
+        {
+          sourceContentReason: "response_too_large",
+          sourceObservedBytes: total,
+          sourceLimitBytes: MAX_PROVIDER_BODY_BYTES,
+        },
       );
     chunks.push(buffer);
   }
@@ -497,6 +505,8 @@ export function parseGeminiBatchResponse(
       "SOURCE_CONTENT_UNAVAILABLE",
       false,
       "Gemini shared conversation contains no user or assistant messages",
+      undefined,
+      { sourceContentReason: "missing_messages" },
     );
   return messages;
 }

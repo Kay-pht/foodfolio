@@ -1,0 +1,42 @@
+id: SOURCE-UNAVAILABLE-DIAGNOSTICS-001
+type: bug
+status: approved
+objective: Identify why recipe source content was unavailable across all supported sources.
+requirements:
+  - id: SUD-1
+    condition: Web, Instagram, YouTube, TikTok, ChatGPT, or Gemini source analysis fails with SOURCE_CONTENT_UNAVAILABLE.
+    expected: >-
+      Cloud Logging carries the known stage and controlled cause, source type,
+      extraction route and source text length when available, observed body size
+      and limit for size failures, and ingredient and step counts when a media
+      result fails the existing completeness check.
+    verification:
+      - tests/unit/analysis-operational-failure.test.ts
+  - id: SUD-2
+    condition: A final failure includes source content diagnostics.
+    expected: The existing Slack diagnosis displays controlled Japanese details and indicates what to check.
+    verification:
+      - tests/unit/analysis-operational-failure.test.ts
+edge_cases:
+  - Omit unavailable measurements and record zero counts when known.
+  - A size rejected from Content-Length is reported as declared bytes, distinct from observed body bytes.
+  - Invalid TikTok JSON identifies the metadata parsing stage and the video oEmbed or photo metadata operation.
+  - A streamed overflow size is bytes observed before abort, not the full response size.
+security_invariants:
+  - Do not include source text, AI output, raw exception messages, headers, or new URLs.
+compatibility:
+  - Preserve error codes, retry and routing behavior, and the existing Slack notification policy.
+acceptance_criteria:
+  - Missing text, invalid metadata, response size overflow and incomplete extraction can be distinguished.
+  - Existing verification passes.
+regression:
+  required: true
+  tests:
+    - tests/unit/safe-http-client.test.ts
+    - tests/unit/tiktok-source-content-extractor.test.ts
+    - tests/e2e/backend-worker.test.ts
+    - tests/unit/analysis-operational-failure.test.ts
+non_functional:
+  - Use existing measurements and fixed reason labels.
+out_of_scope:
+  - Reanalysis of historical failures and changes to extraction behavior.

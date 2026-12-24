@@ -263,3 +263,46 @@ it.each([
     }
   },
 );
+
+it("explains missing media extraction results and known zero counts", () => {
+  const result = describeAnalysisFailure({
+    errorCode: "SOURCE_CONTENT_UNAVAILABLE",
+    provider: undefined,
+    attempt: 1,
+    diagnostics: {
+      sourceContentReason: "incomplete_extraction",
+      sourceExtractionRoute: "instagram_media",
+      sourceTextChars: 4756,
+      extractedIngredientCount: 0,
+      extractedStepCount: 2,
+    },
+  });
+  expect(result.diagnosticDetail).toContain("材料: 0件");
+  expect(result.diagnosticDetail).toContain("手順: 2件");
+  expect(result.diagnosticDetail).toContain("入力本文: 4756文字");
+  expect(result.diagnosticDetail).toContain("Instagramメディア");
+});
+
+it("labels server-declared size distinctly from observed bytes", () => {
+  const diagnostics = {
+    sourceContentReason: "response_too_large",
+    sourceLimitBytes: 4,
+  } as const;
+  const describe = (size: {
+    sourceDeclaredBytes?: number;
+    sourceObservedBytes?: number;
+  }) =>
+    describeAnalysisFailure({
+      errorCode: "SOURCE_CONTENT_UNAVAILABLE",
+      provider: undefined,
+      attempt: 1,
+      diagnostics: { ...diagnostics, ...size },
+    }).diagnosticDetail;
+
+  expect(describe({ sourceDeclaredBytes: 5 })).toContain(
+    "サーバー申告サイズ: 5バイト",
+  );
+  expect(describe({ sourceObservedBytes: 6 })).toContain(
+    "実測取得サイズ: 6バイト",
+  );
+});

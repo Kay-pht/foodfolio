@@ -194,3 +194,5 @@ npm run verify
 remote state を使った plan を行う場合は、上記 Slack notification channel resource name に加え、既存 Terraform が要求する image variables 等も正しい値で与える。`terraform plan` では Cloud Run API / Worker や Cloud Tasks の意図しない置換・変更がないことを確認する。
 
 このPRでは `terraform apply` を実行しない。実環境へ反映した後は Cloud Monitoring の notification channel test で `#foodfolio-alerts` への到達を確認し、各 policy が enabled であることを確認する。意図的な API outage や OOM は発生させない。
+
+`SOURCE_CONTENT_UNAVAILABLE` の構造化ログとSlackの診断欄には、取得内容を利用できなかった理由を記録する。取得サイズの上限超過時は上限と観測したバイト数を、メディア抽出結果が不十分な場合は解析経路と材料・手順の件数を表示する。解析用の本文を取得済みの場合は文字数も記録する。レスポンスの Content-Length で打ち切った場合はサーバー申告サイズを表示する。ストリームで上限を超えた場合の実測値は中断時点までに読み込んだサイズ。取得本文、メディア、AIの応答本文は診断項目に含めない。
