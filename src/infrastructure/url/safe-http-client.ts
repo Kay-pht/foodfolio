@@ -356,7 +356,9 @@ export class SafeHttpClient {
               response.statusCode,
             ),
             sourceContentReason: "response_too_large",
-            sourceObservedBytes: contentLength,
+            ...(Number.isSafeInteger(contentLength)
+              ? { sourceDeclaredBytes: contentLength }
+              : {}),
             sourceLimitBytes: maxBytes,
           },
         );

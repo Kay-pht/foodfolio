@@ -82,13 +82,18 @@ export type AiFailureStage =
   | "schema_invalid";
 
 export type SourceFailureOperation =
-  "source_fetch" | "tiktok_short_url" | "tiktok_oembed";
+  | "source_fetch"
+  | "tiktok_short_url"
+  | "tiktok_oembed"
+  | "tiktok_photo_metadata";
 export type SourceFailureStage =
   | "request"
   | "redirect"
   | "response_status"
   | "response_body"
-  | "response_size";
+  | "response_size"
+  | "metadata_parse"
+  | "metadata_validate";
 export type SourceFailureClass =
   | "timeout"
   | "network"
@@ -157,6 +162,7 @@ export interface AnalysisFailureDiagnostics {
     | "tiktok_video"
     | "tiktok_photo_media";
   sourceTextChars?: number;
+  sourceDeclaredBytes?: number;
   sourceObservedBytes?: number;
   sourceLimitBytes?: number;
   extractedIngredientCount?: number;

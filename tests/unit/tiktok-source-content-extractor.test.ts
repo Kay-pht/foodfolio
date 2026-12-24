@@ -105,3 +105,60 @@ describe("ProductionSourceContentExtractor TikTok metadata", () => {
     expect(get).toHaveBeenCalledOnce();
   });
 });
+
+it.each([
+  ["video", "tiktok_oembed", "tiktok_video"],
+  ["photo", "tiktok_photo_metadata", "tiktok_photo_media"],
+] as const)(
+  "identifies the metadata stage and path for invalid TikTok %s JSON",
+  async (kind, operation, route) => {
+    const get = vi.fn<SafeHttpClient["get"]>(async (url) => ({
+      finalUrl: url.toString(),
+      statusCode: 200,
+      contentType: "application/json",
+      body: "{broken",
+    }));
+    const extractor = new ProductionSourceContentExtractor(
+      { get } as SafeHttpClient,
+      "unused",
+      fetch,
+      true,
+    );
+
+    await expect(
+      extractor.extract(
+        new URL(`https://www.tiktok.com/@chef/${kind}/7689369774719094024`),
+      ),
+    ).rejects.toMatchObject({
+      code: "SOURCE_CONTENT_UNAVAILABLE",
+      retryable: false,
+      diagnostics: {
+        sourceContentReason: "invalid_metadata",
+        sourceOperation: operation,
+        sourceFailureStage: "metadata_parse",
+        sourceExtractionRoute: route,
+      },
+    });
+  },
+);
+
+it("records the known zero length for an empty Web source", async () => {
+  const get = vi.fn<SafeHttpClient["get"]>(async (url) => ({
+    finalUrl: url.toString(),
+    statusCode: 200,
+    contentType: "text/html",
+    body: "<html><body></body></html>",
+  }));
+  const extractor = new ProductionSourceContentExtractor(
+    { get } as SafeHttpClient,
+    "unused",
+  );
+
+  await expect(
+    extractor.extract(new URL("https://example.com/recipe")),
+  ).rejects.toMatchObject({
+    code: "SOURCE_CONTENT_UNAVAILABLE",
+    retryable: false,
+    diagnostics: { sourceContentReason: "missing_text", sourceTextChars: 0 },
+  });
+});

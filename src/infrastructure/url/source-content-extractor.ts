@@ -116,7 +116,7 @@ export class ProductionSourceContentExtractor
         false,
         "No recipe source text was found",
         undefined,
-        { sourceContentReason: "missing_text" },
+        { sourceContentReason: "missing_text", sourceTextChars: 0 },
       );
     return {
       sourceType,
@@ -155,7 +155,12 @@ export class ProductionSourceContentExtractor
         false,
         "TikTok oEmbed response is invalid",
         undefined,
-        { sourceContentReason: "invalid_metadata" },
+        {
+          sourceContentReason: "invalid_metadata",
+          sourceOperation: "tiktok_oembed",
+          sourceFailureStage: "metadata_parse",
+          sourceExtractionRoute: "tiktok_video",
+        },
       );
     }
     if (!value || typeof value !== "object")
@@ -164,7 +169,12 @@ export class ProductionSourceContentExtractor
         false,
         "TikTok oEmbed metadata unavailable",
         undefined,
-        { sourceContentReason: "missing_metadata" },
+        {
+          sourceContentReason: "missing_metadata",
+          sourceOperation: "tiktok_oembed",
+          sourceFailureStage: "metadata_validate",
+          sourceExtractionRoute: "tiktok_video",
+        },
       );
     const record = value as Record<string, unknown>;
     const title = normalize(record.title);
@@ -235,7 +245,7 @@ export class ProductionSourceContentExtractor
       );
     const endpoint = new URL("https://www.tiktok.com/player/api/v1/items");
     endpoint.searchParams.set("item_ids", post.postId);
-    const response = await this.http.get(endpoint);
+    const response = await this.http.get(endpoint, "tiktok_photo_metadata");
     let value: unknown;
     try {
       value = JSON.parse(response.body);
@@ -245,7 +255,12 @@ export class ProductionSourceContentExtractor
         false,
         "TikTok photo metadata response is invalid",
         undefined,
-        { sourceContentReason: "invalid_metadata" },
+        {
+          sourceContentReason: "invalid_metadata",
+          sourceOperation: "tiktok_photo_metadata",
+          sourceFailureStage: "metadata_parse",
+          sourceExtractionRoute: "tiktok_photo_media",
+        },
       );
     }
     const root = asRecord(value);
@@ -266,7 +281,12 @@ export class ProductionSourceContentExtractor
         false,
         "TikTok photo images are unavailable",
         undefined,
-        { sourceContentReason: "missing_media" },
+        {
+          sourceContentReason: "missing_media",
+          sourceOperation: "tiktok_photo_metadata",
+          sourceFailureStage: "metadata_validate",
+          sourceExtractionRoute: "tiktok_photo_media",
+        },
       );
     const description = normalize(item?.desc);
     return {

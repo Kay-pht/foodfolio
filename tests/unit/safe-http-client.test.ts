@@ -81,6 +81,39 @@ describe("SafeHttpClient hostname validation", () => {
     expect(dump).toHaveBeenCalledTimes(1);
   });
 
+  it.each([true, false])(
+    "distinguishes declared and observed overflow (header=%s)",
+    async (declared) => {
+      const size = 5;
+      requestMock.mockResolvedValueOnce({
+        statusCode: 200,
+        headers: declared ? { "content-length": String(size) } : {},
+        body: Object.assign([Buffer.alloc(size)], {
+          dump: vi.fn(async () => undefined),
+        }),
+      });
+      const client = new SafeHttpClient();
+      const failure = await client
+        .getBuffer(new URL("https://example.com/recipe"), 4)
+        .catch((error: unknown) => error);
+      expect(failure).toMatchObject({
+        code: "SOURCE_CONTENT_UNAVAILABLE",
+        retryable: false,
+        diagnostics: {
+          sourceLimitBytes: 4,
+          ...(declared
+            ? { sourceDeclaredBytes: size }
+            : { sourceObservedBytes: size }),
+        },
+      });
+      expect(failure).not.toHaveProperty(
+        declared
+          ? "diagnostics.sourceObservedBytes"
+          : "diagnostics.sourceDeclaredBytes",
+      );
+    },
+  );
+
   it("classifies Undici connection timeouts as timeouts", async () => {
     requestMock.mockRejectedValueOnce(
       Object.assign(new Error("private connect detail"), {

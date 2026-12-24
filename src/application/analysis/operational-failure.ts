@@ -103,6 +103,7 @@ const SOURCE_OPERATION_LABELS: Record<string, string> = {
   source_fetch: "取得元HTTP",
   tiktok_short_url: "TikTok短縮URL解決",
   tiktok_oembed: "TikTok oEmbed取得",
+  tiktok_photo_metadata: "TikTok写真メタデータ取得",
 };
 const SOURCE_STAGE_LABELS: Record<string, string> = {
   request: "接続・リクエスト",
@@ -110,6 +111,8 @@ const SOURCE_STAGE_LABELS: Record<string, string> = {
   response_status: "HTTP応答",
   response_body: "レスポンス本文",
   response_size: "レスポンスサイズ",
+  metadata_parse: "メタデータの読み取り",
+  metadata_validate: "メタデータの確認",
 };
 const SOURCE_CLASS_LABELS: Record<string, string> = {
   timeout: "タイムアウト",
@@ -192,7 +195,8 @@ function describeDiagnosticDetail(
   if (route && Object.hasOwn(SOURCE_EXTRACTION_ROUTE_LABELS, route))
     parts.push(`解析経路: ${SOURCE_EXTRACTION_ROUTE_LABELS[route]}`);
   const measurements = [
-    [diagnostics.sourceObservedBytes, "取得サイズ", "バイト"],
+    [diagnostics.sourceDeclaredBytes, "サーバー申告サイズ", "バイト"],
+    [diagnostics.sourceObservedBytes, "実測取得サイズ", "バイト"],
     [diagnostics.sourceLimitBytes, "サイズ上限", "バイト"],
     [diagnostics.sourceTextChars, "入力本文", "文字"],
     [diagnostics.extractedIngredientCount, "材料", "件"],

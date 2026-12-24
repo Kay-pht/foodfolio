@@ -19,6 +19,8 @@ requirements:
       - tests/unit/analysis-operational-failure.test.ts
 edge_cases:
   - Omit unavailable measurements and record zero counts when known.
+  - A size rejected from Content-Length is reported as declared bytes, distinct from observed body bytes.
+  - Invalid TikTok JSON identifies the metadata parsing stage and the video oEmbed or photo metadata operation.
   - A streamed overflow size is bytes observed before abort, not the full response size.
 security_invariants:
   - Do not include source text, AI output, raw exception messages, headers, or new URLs.
@@ -30,6 +32,8 @@ acceptance_criteria:
 regression:
   required: true
   tests:
+    - tests/unit/safe-http-client.test.ts
+    - tests/unit/tiktok-source-content-extractor.test.ts
     - tests/e2e/backend-worker.test.ts
     - tests/unit/analysis-operational-failure.test.ts
 non_functional:
