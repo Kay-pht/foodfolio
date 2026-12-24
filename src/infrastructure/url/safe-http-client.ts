@@ -347,13 +347,18 @@ export class SafeHttpClient {
           false,
           "Source response is too large",
           undefined,
-          sourceDiagnostics(
-            operation,
-            "response_size",
-            "response_too_large",
-            redirects,
-            response.statusCode,
-          ),
+          {
+            ...sourceDiagnostics(
+              operation,
+              "response_size",
+              "response_too_large",
+              redirects,
+              response.statusCode,
+            ),
+            sourceContentReason: "response_too_large",
+            sourceObservedBytes: contentLength,
+            sourceLimitBytes: maxBytes,
+          },
         );
       }
       const chunks: Buffer[] = [];
@@ -368,13 +373,18 @@ export class SafeHttpClient {
               false,
               "Source response is too large",
               undefined,
-              sourceDiagnostics(
-                operation,
-                "response_size",
-                "response_too_large",
-                redirects,
-                response.statusCode,
-              ),
+              {
+                ...sourceDiagnostics(
+                  operation,
+                  "response_size",
+                  "response_too_large",
+                  redirects,
+                  response.statusCode,
+                ),
+                sourceContentReason: "response_too_large",
+                sourceObservedBytes: total,
+                sourceLimitBytes: maxBytes,
+              },
             );
           chunks.push(buffer);
         }

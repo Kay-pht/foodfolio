@@ -141,6 +141,27 @@ export interface AnalysisFailureDiagnostics {
   schemaErrorKeywords?: string[];
   schemaErrorPaths?: string[];
 
+  sourceContentReason?:
+    | "missing_text"
+    | "invalid_metadata"
+    | "missing_metadata"
+    | "invalid_url"
+    | "missing_media"
+    | "missing_messages"
+    | "response_too_large"
+    | "incomplete_extraction";
+  sourceExtractionRoute?:
+    | "text"
+    | "youtube_video"
+    | "instagram_media"
+    | "tiktok_video"
+    | "tiktok_photo_media";
+  sourceTextChars?: number;
+  sourceObservedBytes?: number;
+  sourceLimitBytes?: number;
+  extractedIngredientCount?: number;
+  extractedStepCount?: number;
+
   sourceOperation?: SourceFailureOperation;
   sourceFailureStage?: SourceFailureStage;
   sourceFailureClass?: SourceFailureClass;

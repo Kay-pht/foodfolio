@@ -115,6 +115,8 @@ export class ProductionSourceContentExtractor
         "SOURCE_CONTENT_UNAVAILABLE",
         false,
         "No recipe source text was found",
+        undefined,
+        { sourceContentReason: "missing_text" },
       );
     return {
       sourceType,
@@ -152,6 +154,8 @@ export class ProductionSourceContentExtractor
         "SOURCE_CONTENT_UNAVAILABLE",
         false,
         "TikTok oEmbed response is invalid",
+        undefined,
+        { sourceContentReason: "invalid_metadata" },
       );
     }
     if (!value || typeof value !== "object")
@@ -159,6 +163,8 @@ export class ProductionSourceContentExtractor
         "SOURCE_CONTENT_UNAVAILABLE",
         false,
         "TikTok oEmbed metadata unavailable",
+        undefined,
+        { sourceContentReason: "missing_metadata" },
       );
     const record = value as Record<string, unknown>;
     const title = normalize(record.title);
@@ -197,6 +203,8 @@ export class ProductionSourceContentExtractor
         "SOURCE_CONTENT_UNAVAILABLE",
         false,
         "TikTok Lite short URL resolved to an invalid URL",
+        undefined,
+        { sourceContentReason: "invalid_url" },
       );
     }
 
@@ -206,6 +214,8 @@ export class ProductionSourceContentExtractor
         "SOURCE_CONTENT_UNAVAILABLE",
         false,
         "TikTok Lite short URL did not resolve to a supported TikTok post",
+        undefined,
+        { sourceContentReason: "invalid_url" },
       );
 
     return new URL(
@@ -234,6 +244,8 @@ export class ProductionSourceContentExtractor
         "SOURCE_CONTENT_UNAVAILABLE",
         false,
         "TikTok photo metadata response is invalid",
+        undefined,
+        { sourceContentReason: "invalid_metadata" },
       );
     }
     const root = asRecord(value);
@@ -253,6 +265,8 @@ export class ProductionSourceContentExtractor
         "SOURCE_CONTENT_UNAVAILABLE",
         false,
         "TikTok photo images are unavailable",
+        undefined,
+        { sourceContentReason: "missing_media" },
       );
     const description = normalize(item?.desc);
     return {
@@ -274,6 +288,8 @@ export class ProductionSourceContentExtractor
         "SOURCE_CONTENT_UNAVAILABLE",
         false,
         "YouTube video ID is invalid",
+        undefined,
+        { sourceContentReason: "invalid_url" },
       );
     const endpoint = new URL("https://www.googleapis.com/youtube/v3/videos");
     endpoint.search = new URLSearchParams({
@@ -320,6 +336,8 @@ export class ProductionSourceContentExtractor
         "SOURCE_CONTENT_UNAVAILABLE",
         false,
         "YouTube video metadata unavailable",
+        undefined,
+        { sourceContentReason: "missing_metadata" },
       );
     const text = [
       `TITLE\n${snippet.title ?? ""}`,

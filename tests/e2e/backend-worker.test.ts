@@ -907,39 +907,42 @@ describe("API/Worker application E2E", () => {
     const extractTitle = vi.fn(async () => {
       throw new Error("title extraction must not run without title text");
     });
-    const worker = buildWorker(
-      new RecipeAnalysisService({
-        prisma: context.prisma,
-        sourceExtractor: {
-          extract: async () => ({
-            sourceType: "tiktok",
-            resolvedUrl: "https://www.tiktok.com/@chef/video/999",
-            imageUrl: null,
-            textForAi: null,
-          }),
-        },
-        recipeExtractor: { extract: extractTitle },
-        tiktokVideoFallback: {
-          extract: async () => ({
-            recipe: {
-              title: null,
-              servings: null,
-              cookingTimeMinutes: null,
-              genre: null,
-              ingredients: [],
-              steps: [],
-            },
-            provider: "zai",
-            providerRequestId: "video-request",
-            inputTokens: 3,
-            outputTokens: 4,
-            latencyMs: 5,
-          }),
-        },
-        notifications: new FakeNotifications(),
-        maxAttempts: 3,
-      }),
-    );
+    const service = new RecipeAnalysisService({
+      prisma: context.prisma,
+      sourceExtractor: {
+        extract: async () => ({
+          sourceType: "tiktok",
+          resolvedUrl: "https://www.tiktok.com/@chef/video/999",
+          imageUrl: null,
+          textForAi: null,
+        }),
+      },
+      recipeExtractor: { extract: extractTitle },
+      tiktokVideoFallback: {
+        extract: async () => ({
+          recipe: {
+            title: null,
+            servings: null,
+            cookingTimeMinutes: null,
+            genre: null,
+            ingredients: [],
+            steps: [],
+          },
+          provider: "zai",
+          providerRequestId: "video-request",
+          inputTokens: 3,
+          outputTokens: 4,
+          latencyMs: 5,
+        }),
+      },
+      notifications: new FakeNotifications(),
+      maxAttempts: 3,
+    });
+    const logs: Array<Record<string, unknown>> = [];
+    const worker = buildWorker({
+      process: (recipeId, attempt) =>
+        service.process(recipeId, attempt, (fields) => logs.push(fields)),
+    });
 
     const response = await worker.inject({
       method: "POST",
@@ -949,6 +952,17 @@ describe("API/Worker application E2E", () => {
 
     expect(response.statusCode).toBe(204);
     expect(extractTitle).not.toHaveBeenCalled();
+    expect(logs).toContainEqual(
+      expect.objectContaining({
+        errorCode: "SOURCE_CONTENT_UNAVAILABLE",
+        sourceType: "tiktok",
+        sourceContentReason: "incomplete_extraction",
+        sourceExtractionRoute: "tiktok_video",
+        sourceTextChars: 0,
+        extractedIngredientCount: 0,
+        extractedStepCount: 0,
+      }),
+    );
     const updated = await context.prisma.recipe.findUniqueOrThrow({
       where: { id: recipe.id },
       include: { ingredients: true, steps: true },

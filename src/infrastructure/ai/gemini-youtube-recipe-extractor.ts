@@ -115,6 +115,11 @@ export function buildYoutubeGeminiRequest(
       "SOURCE_CONTENT_UNAVAILABLE",
       false,
       "Expected a canonical YouTube video URL",
+      undefined,
+      {
+        sourceContentReason: "invalid_url",
+        sourceExtractionRoute: "youtube_video",
+      },
     );
   return {
     contents: [
