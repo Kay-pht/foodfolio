@@ -1087,7 +1087,12 @@ function mediaAssetFromEntry(
         .map(asRecord)
         .filter((value): value is UnknownRecord => value !== null)
         .filter((thumbnail) => asString(thumbnail.url) !== null)
-        .sort((a, b) => dimensionsScore(b) - dimensionsScore(a))
+        .sort(
+          (a, b) =>
+            dimensionsScore(b) - dimensionsScore(a) ||
+            Number(b.url === entry.thumbnail) -
+              Number(a.url === entry.thumbnail),
+        )
     : [];
   const image = thumbnails[0];
   return image

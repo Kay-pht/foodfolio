@@ -1,0 +1,39 @@
+id: INSTAGRAM-PHOTO-RESOLUTION-001
+type: bug
+status: approved
+objective: Preserve legible Instagram photo recipe content when yt-dlp omits candidate dimensions.
+requirements:
+  - id: IPR-1
+    condition: An Instagram image entry has thumbnail candidates with equal or unavailable pixel area and yt-dlp identifies a preferred thumbnail within those candidates.
+    expected: Select the preferred thumbnail instead of automatically selecting the first candidate.
+    verification:
+      - tests/unit/instagram-media-retriever.test.ts
+  - id: IPR-2
+    condition: Candidate dimensions give a strictly larger image, or preferred thumbnail is missing or does not match any valid candidate.
+    expected: Preserve existing largest-area selection and stable candidate ordering for remaining ties.
+    verification:
+      - tests/unit/instagram-media-retriever.test.ts
+edge_cases:
+  - All candidate dimensions are absent.
+  - Candidates contain only width or only height.
+  - Preferred thumbnail has smaller known pixel area.
+  - Preferred thumbnail is absent from the candidate list.
+  - Carousel contains videos as well as images.
+security_invariants:
+  - Select only a URL already present in the entry candidate list.
+  - Preserve existing HTTPS validation, image size bounds, transient cleanup and anonymous access.
+  - Do not persist source images, signed URLs or raw tool metadata.
+compatibility:
+  - Preserve carousel ordering, video selection, extraction routing, retry limits and all API contracts.
+non_functional:
+  - No additional network requests during metadata parsing.
+out_of_scope:
+  - Provider or model changes, paid API requests in automated tests, reanalysis of historical stored recipes, deployment and authentication.
+acceptance_criteria:
+  - Reproduce incorrect tie selection with failing regression tests and pass after the fix.
+  - Verify affected public photo metadata and image dimensions locally.
+  - All backend verification passes.
+regression:
+  required: true
+  tests:
+    - tests/unit/instagram-media-retriever.test.ts
