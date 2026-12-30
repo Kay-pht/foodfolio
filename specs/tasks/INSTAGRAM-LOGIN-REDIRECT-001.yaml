@@ -1,0 +1,38 @@
+id: INSTAGRAM-LOGIN-REDIRECT-001
+type: bug
+status: approved
+objective: Preserve the user-submitted Instagram post URL when anonymous HTML metadata retrieval redirects to an Instagram login page.
+requirements:
+  - id: ILR-1
+    condition: An HTTPS direct Instagram post URL (p, reel, reels or tv) redirects to an Instagram accounts/login page during HTML metadata retrieval.
+    expected: Use the original post URL for the existing anonymous media fallback. The login page is neither post metadata nor a representative image.
+    verification:
+      - tests/unit/instagram-source-content-extractor.test.ts
+  - id: ILR-2
+    condition: A valid Instagram post redirect resolves to the post or a non-post URL redirects to login.
+    expected: Preserve existing extraction behavior outside the recognized post-to-login redirect.
+    verification:
+      - tests/unit/instagram-source-content-extractor.test.ts
+edge_cases:
+  - A login URL carries a next query parameter pointing to an unrelated URL.
+  - A share URL resolves successfully to a canonical reel.
+  - A post URL redirects to a different hostname with a similar path.
+security_invariants:
+  - Only reuse the original HTTPS Instagram post URL already submitted to Foodfolio.
+  - Do not follow untrusted login next parameters, inject credentials, cookies, or evade access restrictions.
+compatibility:
+  - Preserve normal canonical redirects, existing media retrieval, classification, bounded retries, and other sources.
+  - No API or database contract changes.
+non_functional:
+  - No additional network requests or paid AI calls in source extraction.
+out_of_scope:
+  - Changes to provider quotas, retry policy, Jev thresholds, or authenticated retrieval.
+  - Reanalysis of previously failed recipes.
+acceptance_criteria:
+  - A regression test fails before the fix and passes afterward.
+  - The existing anonymous metadata tool receives the original post URL instead of the login URL.
+  - All backend verification passes.
+regression:
+  required: true
+  tests:
+    - tests/unit/instagram-source-content-extractor.test.ts

@@ -226,6 +226,8 @@ Z.ai text extractionで材料・手順が揃わない場合にGeminiへ進むの
 
 Instagramは、正規化後のmetadata / caption textが1文字でも存在する場合はJevへ渡す。「レシピ」「材料」等の特定語を含むかどうかでJev到達前にtextを破棄しない。ここでいう「metadata textなし」は、semanticなキーワード判定の結果ではなく、取得・正規化後に判定用textが実際に空である場合だけを指す。
 
+Instagramの直接投稿URL（`/p/`、`/reel/`、`/reels/`、`/tv/`）のHTML取得が同サービスのログイン画面へリダイレクトした場合、ログイン画面を投稿metadataとして扱わず、元のHTTPS投稿URLで既存の匿名media routeを実行する。ログインURLのクエリや認証情報は使用しない。
+
 ```text
 metadata textなし
 → media route
