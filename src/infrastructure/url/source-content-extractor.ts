@@ -113,9 +113,8 @@ export class ProductionSourceContentExtractor
     if (
       sourceType === "instagram" &&
       url.protocol === "https:" &&
-      /^(?:www\.)?instagram\.com$/u.test(url.hostname) &&
       /^\/(?:p|tv|reels?)\/[A-Za-z0-9_-]+\/?$/u.test(url.pathname) &&
-      /^(?:www\.)?instagram\.com$/u.test(finalUrl.hostname) &&
+      sourceTypeForUrl(finalUrl) === "instagram" &&
       /^\/accounts\/login\/?$/u.test(finalUrl.pathname)
     )
       return {
