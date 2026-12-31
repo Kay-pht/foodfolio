@@ -131,23 +131,83 @@ export function autoMerge(
   assertMergeSnapshot(refreshed, main, pr.headRefOid, preview);
   if (api(repository, "git/ref/heads/main").object.sha !== main)
     throw new Error("main changed before merge.");
-  const result = api(repository, `pulls/${pr.number}/merge`, [
-    "--method",
-    "PUT",
-    "--raw-field",
-    `sha=${pr.headRefOid}`,
-    "--raw-field",
-    "merge_method=merge",
-  ]);
-  if (result.merged !== true || !/^[0-9a-f]{40}$/.test(result.sha ?? ""))
-    throw new Error("Merge not confirmed. Check remote PR before retrying.");
-  assertMergedCommit(
-    api(repository, `git/commits/${result.sha}`),
-    main,
-    pr.headRefOid,
-    quality.treeSha,
-  );
-  return { status: "merged", sha: result.sha };
+  const verifyMerged = (sha) => {
+    assertMergedCommit(
+      api(repository, `git/commits/${sha}`),
+      main,
+      pr.headRefOid,
+      quality.treeSha,
+    );
+    return { status: "merged", sha };
+  };
+  let receiptSha;
+  try {
+    const result = api(repository, `pulls/${pr.number}/merge`, [
+      "--method",
+      "PUT",
+      "--raw-field",
+      `sha=${pr.headRefOid}`,
+      "--raw-field",
+      "merge_method=merge",
+    ]);
+    if (result.merged !== true || !/^[0-9a-f]{40}$/.test(result.sha ?? ""))
+      throw new Error("Merge response is inconclusive.");
+    receiptSha = result.sha;
+    return verifyMerged(receiptSha);
+  } catch (error) {
+    // An unsuccessful response can follow a successful write. Read back the PR
+    // before reporting a hold, and never repeat the mutation here.
+    let remote;
+    try {
+      remote = api(repository, `pulls/${pr.number}`);
+    } catch {
+      return receiptSha
+        ? {
+            status: "merged_unverified",
+            sha: receiptSha,
+            reason: error.message,
+          }
+        : {
+            status: "unknown",
+            reason: "Merge request and remote PR readback are inconclusive.",
+          };
+    }
+    if (remote.merged === true) {
+      const sha = remote.merge_commit_sha;
+      if (!/^[0-9a-f]{40}$/.test(sha ?? "")) {
+        return {
+          status: "merged_unverified",
+          sha: receiptSha,
+          reason: "Remote PR is merged but its commit SHA is unavailable.",
+        };
+      }
+      try {
+        return verifyMerged(sha);
+      } catch (verificationError) {
+        return {
+          status: "merged_unverified",
+          sha,
+          reason: verificationError.message,
+        };
+      }
+    }
+    if (remote.merged === false && !receiptSha) {
+      return {
+        status: "held",
+        reason: "Remote PR confirms it has not been merged.",
+      };
+    }
+    return receiptSha
+      ? {
+          status: "merged_unverified",
+          sha: receiptSha,
+          reason: "Merge receipt and remote PR state disagree.",
+        }
+      : {
+          status: "unknown",
+          reason: "Remote PR did not confirm the merge outcome.",
+        };
+  }
 }
 
 export function reportAutoMerge(pr, paths) {

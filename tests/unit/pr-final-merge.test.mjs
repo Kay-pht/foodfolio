@@ -235,6 +235,12 @@ describe("automatic merge execution", () => {
     "stale",
     "quality failure",
     "wrong reviewer",
+    "lost response",
+    "invalid response",
+    "declined",
+    "commit lookup transient",
+    "commit mismatch",
+    "remote unavailable",
   ])(
     "handles %s with a SHA-bound remote merge only when eligible",
     (scenario) => {
@@ -268,6 +274,8 @@ describe("automatic merge execution", () => {
           }),
         );
         let fetched = baseSha;
+        let attempted = false;
+        let commitReads = 0;
         const execute = vi.fn((command, args) => {
           if (command === "git") {
             if (args[0] === "fetch") {
@@ -280,19 +288,46 @@ describe("automatic merge execution", () => {
           if (args[0] === "repo") return repository;
           if (args[0] === "pr") return "";
           const path = args[1];
-          if (path.endsWith(`/pulls/${prNumber}`)) return JSON.stringify(pull);
+          if (path.endsWith(`/pulls/${prNumber}`)) {
+            if (!attempted) return JSON.stringify(pull);
+            if (scenario === "remote unavailable")
+              throw new Error("network unavailable");
+            if (scenario === "declined")
+              return JSON.stringify({ ...pull, merged: false });
+            return JSON.stringify({
+              ...pull,
+              state: "closed",
+              merged: true,
+              merge_commit_sha: mergedSha,
+            });
+          }
           if (path.endsWith("git/ref/heads/main"))
             return JSON.stringify({
               object: { sha: scenario === "stale" ? "other" : baseSha },
             });
-          if (path.endsWith("/merge"))
+          if (path.endsWith("/merge")) {
+            attempted = true;
+            if (
+              ["lost response", "remote unavailable", "declined"].includes(
+                scenario,
+              )
+            )
+              throw new Error("request failed");
+            if (scenario === "invalid response") return "{}";
             return JSON.stringify({ merged: true, sha: mergedSha });
-          if (path.endsWith(`/git/commits/${mergedSha}`))
+          }
+          if (path.endsWith(`/git/commits/${mergedSha}`)) {
+            commitReads++;
+            if (scenario === "commit lookup transient" && commitReads === 1)
+              throw new Error("transient lookup failure");
             return JSON.stringify({
               sha: mergedSha,
               parents: [{ sha: baseSha }, { sha: headSha }],
-              tree: { sha: treeSha },
+              tree: {
+                sha: scenario === "commit mismatch" ? "other-tree" : treeSha,
+              },
             });
+          }
           throw new Error(`Unexpected command: ${command} ${args.join(" ")}`);
         });
         const options = {
@@ -309,15 +344,36 @@ describe("automatic merge execution", () => {
           },
         };
         const invoke = () => autoMerge(pr, { proofPath }, options);
-        if (scenario === "eligible")
+        const confirmed = [
+          "eligible",
+          "lost response",
+          "invalid response",
+          "commit lookup transient",
+        ];
+        const held = ["restricted", "declined"];
+        const attemptedScenarios = [
+          ...confirmed,
+          "declined",
+          "commit mismatch",
+          "remote unavailable",
+        ];
+        if (confirmed.includes(scenario))
           expect(invoke()).toEqual({ status: "merged", sha: mergedSha });
-        else if (scenario === "restricted")
-          expect(invoke().status).toBe("held");
+        else if (held.includes(scenario)) expect(invoke().status).toBe("held");
+        else if (scenario === "commit mismatch")
+          expect(invoke()).toMatchObject({
+            status: "merged_unverified",
+            sha: mergedSha,
+          });
+        else if (scenario === "remote unavailable")
+          expect(invoke().status).toBe("unknown");
         else expect(invoke).toThrow();
         const merges = execute.mock.calls.filter(([, args]) =>
           args[1]?.endsWith("/merge"),
         );
-        expect(merges).toHaveLength(scenario === "eligible" ? 1 : 0);
+        expect(merges).toHaveLength(
+          attemptedScenarios.includes(scenario) ? 1 : 0,
+        );
         if (merges.length) expect(merges[0][1]).toContain(`sha=${headSha}`);
       } finally {
         rmSync(directory, { recursive: true, force: true });

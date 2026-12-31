@@ -915,13 +915,18 @@ export async function processQueue({
         );
         incident.status = "LGTM";
         incident.merge = merge;
+        const mergeMessages = {
+          merged: `自動マージを確認しました (${merge?.sha})。`,
+          held: "自動マージは保留です。PRの状態と証跡を確認してください。",
+          merged_unverified: `マージ済みですが検証結果が未確定です (${merge?.sha ?? "SHA未取得"})。PRの状態と証跡を確認してください。`,
+          unknown:
+            "マージ結果を確認できません。再試行前にPRの状態と証跡を確認してください。",
+        };
         notify(
           state,
           incident,
           incident.status,
-          merge?.status === "merged"
-            ? `最新HEADの独立レビューと検証後、自動マージを確認しました (${merge.sha})。デプロイ・稼働確認は別途必要です。`
-            : "最新HEADの独立レビューと必要な検証を完了しました。自動マージは保留です。PRの状態と証跡を確認してください。",
+          `最新HEADの独立レビューと必要な検証を完了しました。${mergeMessages[merge?.status] ?? mergeMessages.unknown}デプロイ・稼働確認は別途必要です。`,
         );
         break;
       }

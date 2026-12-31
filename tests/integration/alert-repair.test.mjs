@@ -291,6 +291,29 @@ describe("alert repair integration", () => {
     }
   });
 
+  it.each([
+    { status: "unknown", expected: "マージ結果を確認できません" },
+    {
+      status: "merged_unverified",
+      sha: "f".repeat(40),
+      expected: "マージ済みですが検証",
+    },
+    { status: "held", expected: "自動マージは保留" },
+  ])(
+    "reports an accurate alert merge result: $status",
+    async ({ expected, ...mergeResult }) => {
+      const fixture = await harness({ mergeResult });
+      try {
+        await processQueue(fixture);
+        const saved = await readState(fixture.directory);
+        expect(saved.cases[0].merge).toEqual(mergeResult);
+        expect(saved.outbox.at(-1).text).toContain(expected);
+      } finally {
+        await rm(fixture.directory, { recursive: true, force: true });
+      }
+    },
+  );
+
   it("keeps specification proposals separate and Draft without granting new product approval", async () => {
     const fixture = await harness({ kind: "spec_change" });
     try {
