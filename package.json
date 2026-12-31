@@ -36,6 +36,7 @@
     "verify:autonomous-p0": "node scripts/verify-autonomous-p0.mjs",
     "review:lgtm": "node scripts/review-proof.mjs",
     "alerts:repair": "node scripts/alert-repair/cli.mjs",
+    "review:merge": "node scripts/review-auto-merge.mjs",
     "pr:merge": "node scripts/pr-final-merge.mjs",
     "format:write": "prettier --write .",
     "format": "npm run tasks:sync && npm run format:write",

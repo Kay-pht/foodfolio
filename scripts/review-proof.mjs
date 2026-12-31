@@ -1,3 +1,4 @@
+import { reportAutoMerge } from "./review-auto-merge.mjs";
 import { readFileSync } from "node:fs";
 import {
   currentPr,
@@ -47,4 +48,5 @@ withReviewLock(paths, () => {
   });
   console.log(`LGTM proof written for PR #${pr.number} at ${pr.headRefOid}`);
   console.log(`Proof: ${paths.proofPath}`);
+  reportAutoMerge(pr, paths);
 });

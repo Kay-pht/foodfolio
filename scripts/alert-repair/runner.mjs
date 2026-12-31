@@ -81,6 +81,9 @@ export function requireReviewedController(directory = root) {
       "scripts/alert-repair",
       "scripts/review-proof.mjs",
       "scripts/review-flow.mjs",
+      "scripts/review-auto-merge.mjs",
+      "scripts/pr-final-merge.mjs",
+      "scripts/find-reusable-quality-proof.mjs",
     ])
   ) {
     throw new Error(
@@ -657,11 +660,17 @@ export function liveAdapters() {
     proof(incident, attestation, directory) {
       const path = join(directory, incident.id, "review-attestation.json");
       writeFileSync(path, JSON.stringify(attestation), { mode: 0o600 });
-      command(
+      const output = command(
         process.execPath,
         [join(root, "scripts/review-proof.mjs"), "--attestation", path],
         { cwd: incident.workspace },
       );
+      const result = output
+        .split("\n")
+        .find((line) => line.startsWith("AUTO_MERGE_RESULT "));
+      if (!result)
+        throw new Error("Automatic merge result is missing; check remote PR.");
+      return JSON.parse(result.slice("AUTO_MERGE_RESULT ".length));
     },
   };
 }
@@ -899,17 +908,20 @@ export async function processQueue({
       if (review.result.decision === "review_pass") {
         if (review.result.findings.length)
           throw new Error("Review pass conflicts with unresolved findings.");
-        await adapters.proof(
+        const merge = await adapters.proof(
           incident,
           proofAttestation(incident, review.id),
           directory,
         );
         incident.status = "LGTM";
+        incident.merge = merge;
         notify(
           state,
           incident,
           incident.status,
-          "最新HEADの独立レビューと必要な検証を完了しました。人間によるマージ待ちです。本番の修復・デプロイ完了を意味しません。",
+          merge?.status === "merged"
+            ? `最新HEADの独立レビューと検証後、自動マージを確認しました (${merge.sha})。デプロイ・稼働確認は別途必要です。`
+            : "最新HEADの独立レビューと必要な検証を完了しました。自動マージは保留です。PRの状態と証跡を確認してください。",
         );
         break;
       }

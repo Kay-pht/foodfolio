@@ -37,7 +37,7 @@ Backend の層間依存は [../architecture-boundaries.md](../architecture-bound
 - Reviewerはblockerを元の実装チャットへ返し、コードを変更せず停止する。元チャットは修正が必要な旨をユーザーに報告する。既存仕様に基づくバグはFixerとして自律的に修正してよいが、仕様変更の提案や期待動作が曖昧な指摘は必ず変更前にユーザーへ確認する。FixerはPRをDraftへ戻してから修正し、必要なローカル検証を経てpush・Readyへ戻し、最終HEADでCIを確認する。
 - Fixerがコミットした後は以前のLGTMを使用せず、初回の同じReviewerチャットへ更新内容を送り、最新HEADを再レビューする。
 - 問題がなければReviewerは `npm run review:lgtm` で最新HEADにLGTM証跡を作成する。
-- AIエージェントの作業は `LGTM` または `AUTOMATION_BLOCKED` で終了する。最終マージは人間だけが `npm run pr:merge` で行い、AIはこのコマンドを実行しない。
+- 独立LGTM後は自動マージを判定・実行し、結果を確認する。手動対象または解消できない保留・停止条件では根拠を報告する。`npm run pr:merge` は人間専用とする。
 
 ## チェックリスト
 
@@ -63,7 +63,7 @@ test -n "$TASK_LIST_REPO_PATH" && test -d "$TASK_LIST_REPO_PATH"
 - 更新にはTask-Listの `npm --prefix "$TASK_LIST_REPO_PATH" run task:update` を使用する。保存元を読み直し、`file`、1始まりの `line`、正確な `expectedLine`、`status: done` をJSONで渡し、`--dry-run` で確認してから保存する。既存の本文・Project・Priority・Due dateと、他者の未コミット変更を保持する。競合や結果未確定の場合は同Vaultのルールに従い、未確認の再試行・巻き戻しをしない。
 - 保存後にTask-Listで `npm --prefix "$TASK_LIST_REPO_PATH" run lint:tasks` を実行し、今回更新した行だけをステージしてタスク内容の変更として直接コミットする。PRは不要とし、コミット本文には対応するFoodfolio PR URL、レビューしたSHA、完了判定の根拠を記録する。他の未コミット変更をコミットへ混ぜない。
 - この外部Vaultのタスク内容更新・コミットはReviewerの同期作業として認める。レビュー対象のFoodfolioのコードやGit管理対象ファイルは変更しない。Foodfolio内のチェックリスト修正が必要ならImplementer / Fixerへ戻し、変更後のHEADで同じReviewerチャットによる再レビューを行う。
-- Task-Listにアクセスできない、検証やコミットに失敗した、またはユーザーへの確認が残る場合、同期済みとは報告しない。LGTM対象SHA、更新したタスク、Task-Listのコミット、未解決の確認事項を完了報告に記載する。最終マージは引き続き人間だけが行う。
+- Task-Listにアクセスできない、検証やコミットに失敗した、またはユーザーへの確認が残る場合、同期済みとは報告しない。LGTM対象SHA、更新したタスク、Task-Listのコミット、未解決の確認事項を完了報告に記載する。マージ結果も併記する。
 
 ## 完了報告
 

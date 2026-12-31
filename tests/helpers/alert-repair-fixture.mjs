@@ -28,6 +28,7 @@ export async function harness({
   qualityFails = false,
   external = false,
   reuseSession = false,
+  mergeResult = { status: "merged", sha: "f".repeat(40) },
 } = {}) {
   const directory = await mkdtemp(join(tmpdir(), "foodfolio-alert-test-"));
   const workspace = join(directory, "repo");
@@ -179,6 +180,7 @@ export async function harness({
     proof(entry, attestation) {
       calls.push("proof");
       entry.attestation = attestation;
+      return mergeResult;
     },
   };
   return { directory, state, incident, calls, adapters, workspace };
