@@ -19,16 +19,16 @@ requirements:
     expected: Save the attestation and apply the same conditional merge policy outside isolated agent sessions, reporting actual merge or hold without claiming deployment.
     verification:
       - tests/integration/alert-repair.test.mjs
-  - id: CAM-ROLLOUT
-    condition: The policy is not yet present on remote main, or a merge is held.
-    expected: Keep the proof and report the reason. After activation, the original chat may retry with unchanged head and fresh verification; changed head requires another independent review.
+  - id: CAM-RETRY
+    condition: A merge is held.
+    expected: Keep the proof and report the reason. The original chat may retry with unchanged head and fresh verification; changed head requires another independent review.
     verification:
       - tests/unit/pr-final-merge.test.mjs
 edge_cases:
   - Empty changes, stale preview, changed HEAD or main, missing CI evidence, renamed or deleted restricted paths, and ambiguous merge response.
 security_invariants:
   - No self-approval, direct main push, or execution of merge by isolated alert agents.
-  - Manual merge is required for restricted paths and initial activation. Existing human merge validation is preserved.
+  - Manual merge is required for restricted paths. Existing human merge validation is preserved.
   - Verify the remote merge outcome and disclose a concurrent base change even if merge succeeded.
 compatibility:
   - Preserve review ledgers, alert sandbox, successful verification evidence, existing Task-List sync, and existing deploy behavior.

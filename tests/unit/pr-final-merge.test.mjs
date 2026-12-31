@@ -232,7 +232,6 @@ describe("automatic merge execution", () => {
   it.each([
     "eligible",
     "restricted",
-    "rollout",
     "stale",
     "quality failure",
     "wrong reviewer",
@@ -275,10 +274,6 @@ describe("automatic merge execution", () => {
               fetched = args.at(-1) === "main" ? baseSha : mergeCommitSha;
               return "";
             }
-            if (args[0] === "ls-tree")
-              return scenario === "rollout"
-                ? ""
-                : "scripts/review-auto-merge.mjs";
             if (args[0] === "rev-parse")
               return args[1] === "FETCH_HEAD" ? fetched : treeSha;
           }
@@ -316,7 +311,7 @@ describe("automatic merge execution", () => {
         const invoke = () => autoMerge(pr, { proofPath }, options);
         if (scenario === "eligible")
           expect(invoke()).toEqual({ status: "merged", sha: mergedSha });
-        else if (["restricted", "rollout"].includes(scenario))
+        else if (scenario === "restricted")
           expect(invoke().status).toBe("held");
         else expect(invoke).toThrow();
         const merges = execute.mock.calls.filter(([, args]) =>

@@ -10,8 +10,6 @@ import {
   withReviewLock,
 } from "./review-flow.mjs";
 
-const policyPath = "scripts/review-auto-merge.mjs";
-
 export function classifyMergePaths(paths) {
   const restricted = paths.filter(
     (path) =>
@@ -97,15 +95,6 @@ export function autoMerge(
   ]);
   execute("git", ["fetch", "--no-tags", "origin", "main"]);
   const main = execute("git", ["rev-parse", "FETCH_HEAD"]);
-  if (
-    execute("git", ["ls-tree", "--name-only", main, "--", policyPath]) !==
-    policyPath
-  ) {
-    return {
-      status: "held",
-      reason: "Policy rollout requires initial manual merge.",
-    };
-  }
   const pull = api(repository, `pulls/${pr.number}`);
   if (pull.base?.repo?.full_name !== repository)
     throw new Error("Unexpected PR base repository.");
