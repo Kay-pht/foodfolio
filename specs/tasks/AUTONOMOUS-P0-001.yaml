@@ -4,7 +4,7 @@ status: approved
 
 objective: >-
   Establish P0 guardrails for autonomous agent implementation and review while keeping
-  final merge authority with a human operator.
+  conditional merge authority under CONDITIONAL-AUTO-MERGE-001.
 
 requirements:
   - id: P0-1
@@ -50,7 +50,7 @@ requirements:
       - .github/workflows/quality.yml
   - id: P0-7
     condition: Verification or review encounters a defined stop condition.
-    expected: The agent stops with AUTOMATION_BLOCKED and never performs the final merge; successful review stops at LGTM with reviewed_sha.
+    expected: The agent stops with AUTOMATION_BLOCKED and never performs the final merge; successful review records LGTM with reviewed_sha and evaluates conditional automatic merge.
     verification:
       - docs/agent/review.md
       - docs/agent/development.md
@@ -63,7 +63,7 @@ edge_cases:
   - The final merge command fails; the local proof must remain available for diagnosis.
 
 security_invariants:
-  - AI agents must never execute the final merge command.
+  - AI agents must never execute the manual final merge command; conditional automatic merge follows CONDITIONAL-AUTO-MERGE-001.
   - Review proof must not be stored in the tracked working tree.
   - Human merge must be bound to the reviewed SHA using gh pr merge --match-head-commit.
 
@@ -79,7 +79,6 @@ non_functional:
 
 out_of_scope:
   - Session orchestration outside the explicitly authorized ALERT-REPAIR-001 controller.
-  - Automatic merge by an AI agent.
   - Paid GitHub branch protection or ruleset configuration.
 
 acceptance_criteria:
@@ -88,7 +87,7 @@ acceptance_criteria:
   - Non-exempt application, automation, infrastructure, and shared behavior changes require a changed task specification in the PR diff.
   - Documentation, tests, task-specification files, and editor or formatting metadata do not require an otherwise-unrelated task specification.
   - check:specs validates required task-spec structure and bug regression-test declarations.
-  - Agent documentation defines LGTM, AUTOMATION_BLOCKED, role separation, and human-only merge authority.
+  - Agent documentation defines LGTM, AUTOMATION_BLOCKED, role separation, and conditional automatic merge and manual exceptions.
   - Reviewer proof is written outside the tracked Git tree.
   - A fixed npm command performs final checks, validates the proof against current PR HEAD, waits for CI, merges with --match-head-commit, and removes the proof only after successful merge.
   - Quality CI remains single-runner and fail-fast.

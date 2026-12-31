@@ -40,7 +40,7 @@ edge_cases:
   - Chat creation, result retrieval or return messaging is unavailable; report incomplete and do not fabricate evidence.
   - A specification proposal without a proven existing-contract defect remains advisory.
 security_invariants:
-  - No automatic merge or specification approval; the user remains the only specification decision maker.
+  - Automatic merge follows CONDITIONAL-AUTO-MERGE-001; no automatic specification approval; the user remains the only specification decision maker.
   - Session identifiers and local handoff records remain outside tracked files.
   - The implementer cannot use the normal LGTM path to approve their own changes.
 compatibility:
@@ -52,7 +52,7 @@ non_functional:
   - Explain that local session records are guardrails rather than cryptographic proof of remote chat execution.
 out_of_scope:
   - Changing the alert-repair session protocol or its permissions; its existing source guard also covers the new review-proof dependency.
-  - Automatic specification changes, merge, deployment or public release.
+  - Automatic specification changes, deployment or public release.
   - Implementing an API for creating chats; the agent uses the existing app tools and records their observed identifiers.
 acceptance_criteria:
   - The normal flow records start, request, classified result and delivery acknowledgement and enforces identity and retry limits.

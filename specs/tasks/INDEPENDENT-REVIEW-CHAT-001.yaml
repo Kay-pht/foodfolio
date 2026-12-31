@@ -27,7 +27,7 @@ edge_cases:
   - A finding contains both a proven defect and a specification-change proposal.
 security_invariants:
   - The implementer or fixer never grants final LGTM to its own changes.
-  - Only the user may authorize product specification changes and final merge remains human-only.
+  - Only the user may authorize product specification changes and conditional merge follows CONDITIONAL-AUTO-MERGE-001.
   - No review chat switches, resets or modifies the shared implementation checkout.
 compatibility:
   - Keep SHA-bound review proof, existing regression requirements and post-LGTM external task synchronization.
@@ -36,7 +36,7 @@ non_functional:
   - Pass concise evidence and original requirements rather than implementation conversation history.
   - Preserve existing local settings and unrelated work.
 out_of_scope:
-  - Automatic merge, public release or changing the alert-repair controller implementation.
+  - Public release or changing the alert-repair controller implementation.
   - Implementing a suggested product specification change without user approval.
 acceptance_criteria:
   - The authoritative agent documents consistently require autonomous separate-chat review and evidence-based return to the implementation chat.

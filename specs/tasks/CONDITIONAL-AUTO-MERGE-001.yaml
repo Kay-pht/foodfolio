@@ -1,0 +1,45 @@
+id: CONDITIONAL-AUTO-MERGE-001
+type: feature
+status: approved
+objective: Automatically merge eligible ordinary and alert-repair PRs after independent LGTM and current merge-tree Quality verification.
+requirements:
+  - id: CAM-PATHS
+    condition: A PR has changes and an independent LGTM for its current head.
+    expected: Automatically merge unless either the PR diff or prospective merge diff changes infra/, .github/workflows/, prisma/migrations/, or prisma/schema.prisma. Include both rename endpoints and deletions.
+    verification:
+      - tests/unit/pr-final-merge.test.mjs
+  - id: CAM-GATE
+    condition: An eligible PR is evaluated for automatic merge.
+    expected: Require an open Ready PR targeting repository main, exact LGTM, current main/head merge tree and successful Quality proof. Recheck immediately before SHA-bound merge and verify merge parents and tree afterward. Preserve proof on hold or failure.
+    verification:
+      - tests/unit/pr-final-merge.test.mjs
+      - scripts/test-review-proof.mjs
+  - id: CAM-ALERT
+    condition: The trusted alert controller receives a valid independent review pass.
+    expected: Save the attestation and apply the same conditional merge policy outside isolated agent sessions, reporting actual merge or hold without claiming deployment.
+    verification:
+      - tests/integration/alert-repair.test.mjs
+  - id: CAM-RETRY
+    condition: A merge is held.
+    expected: Keep the proof and report the reason. The original chat may retry with unchanged head and fresh verification; changed head requires another independent review.
+    verification:
+      - tests/unit/pr-final-merge.test.mjs
+edge_cases:
+  - Empty changes, stale preview, changed HEAD or main, missing CI evidence, renamed or deleted restricted paths, and ambiguous merge response.
+security_invariants:
+  - No self-approval, direct main push, or execution of merge by isolated alert agents.
+  - Manual merge is required for restricted paths. Existing human merge validation is preserved.
+  - Verify the remote merge outcome and disclose a concurrent base change even if merge succeeded.
+compatibility:
+  - Preserve review ledgers, alert sandbox, successful verification evidence, existing Task-List sync, and existing deploy behavior.
+non_functional:
+  - Reuse existing Quality artifact and independent-proof checks rather than introduce a new CI system.
+out_of_scope:
+  - Changing GitHub plan, branch protection, release policy, or executing migrations or deployment directly.
+acceptance_criteria:
+  - Both ordinary and alert repair independent LGTM trigger the same policy and eligible merges are verified.
+  - Restricted changes and failures retain proof without auto merge; documentation and specs agree.
+  - Full repository verification and independent review pass.
+regression:
+  required: false
+  tests: []

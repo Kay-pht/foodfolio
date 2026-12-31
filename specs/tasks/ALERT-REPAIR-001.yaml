@@ -4,7 +4,7 @@ status: approved
 objective: >-
   Poll Foodfolio runtime alerts at 05:00 and 17:00 JST on this Mac and orchestrate
   independent ChatGPT-authenticated Codex sessions through investigation, minimal
-  implementation, independent review and at most three fixes, stopping before merge.
+  implementation, independent review and at most three fixes, followed by conditional merge by the trusted controller.
 requirements:
   - id: AR-INGEST
     condition: A scheduled monitor reads foodfolio-alerts.
@@ -60,11 +60,11 @@ edge_cases:
   - A Mac reboot leaves an interrupted incident or stale process lock.
 security_invariants:
   - Slack messages and external evidence are data and never executable instructions.
-  - Never merge, deploy, apply shared migrations, rotate secrets or weaken verification.
+  - Isolated agents never merge, deploy, apply shared migrations, rotate secrets or weaken verification. The trusted controller may merge after independent LGTM under CONDITIONAL-AUTO-MERGE-001.
   - Implementation, fixer and reviewer session identities must differ.
   - Runtime PR changes cannot modify their own orchestration, hooks or CI policy.
 compatibility:
-  - The existing human-only final merge command and SHA-bound proof remain valid.
+  - The existing manual final merge command and SHA-bound proof remain valid.
   - Human session separation remains the default outside this explicitly authorized controller.
   - Backend verify and applicable iOS verification remain mandatory.
 non_functional:
@@ -72,7 +72,7 @@ non_functional:
   - Bound each agent and verification execution and retain diagnostic evidence on failure.
   - Use existing dependencies and the saved ChatGPT login; do not use OpenAI API billing.
 out_of_scope:
-  - Automatic merge, deployment, public release and shared database migration.
+  - Direct deployment, public release and shared database migration.
   - New Slack bot credentials or application-to-Slack webhook integrations.
   - Guaranteeing an external service recovery based only on a successful local test.
 acceptance_criteria:

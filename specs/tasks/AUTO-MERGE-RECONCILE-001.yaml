@@ -1,0 +1,32 @@
+id: AUTO-MERGE-RECONCILE-001
+type: bug
+status: approved
+objective: Reconcile the actual remote PR outcome when a merge response or subsequent verification is uncertain.
+requirements:
+  - id: AMR-REMOTE
+    condition: The SHA-bound merge request throws, returns an ambiguous response, or commit verification fails.
+    expected: Read the remote PR before reporting the outcome. Verify a merged commit against the original main, reviewed head and Quality tree; distinguish confirmed merge, confirmed unmerged hold, merged but unverified and unknown outcomes.
+    verification:
+      - tests/unit/pr-final-merge.test.mjs
+  - id: AMR-ALERT
+    condition: The alert controller receives the automatic merge result.
+    expected: Persist the actual result and report confirmed merge, hold, or uncertain outcome accurately without claiming deployment.
+    verification:
+      - tests/integration/alert-repair.test.mjs
+edge_cases:
+  - Network failure after GitHub accepted the request, failed commit lookup, changed base, unavailable remote PR and declined merge.
+security_invariants:
+  - Never blindly repeat a potentially successful merge request or weaken independent LGTM and Quality proof requirements.
+compatibility:
+  - Retain existing proof and manual exclusions. Report the merged SHA when known.
+non_functional:
+  - Reuse the existing GitHub API adapter and merge snapshot validation.
+out_of_scope:
+  - Automatic rollback, forced merge, changing deployment policy or changing approved manual paths.
+acceptance_criteria:
+  - Regression tests fail before the repair and succeed afterward; full verification and review succeed.
+regression:
+  required: true
+  tests:
+    - tests/unit/pr-final-merge.test.mjs
+    - tests/integration/alert-repair.test.mjs

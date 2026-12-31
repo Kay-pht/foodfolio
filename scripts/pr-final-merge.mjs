@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 
+import { isReusableQualityRun } from "./find-reusable-quality-proof.mjs";
 import { requireIndependentProof } from "./review-flow.mjs";
 
 const QUALITY_WORKFLOW_PATH = ".github/workflows/quality.yml";
@@ -119,7 +120,12 @@ export function findSuccessfulQualityRunId({
         repository,
         prNumber,
         headSha,
-      })
+      }) ||
+      (qualityRun.status === "completed" &&
+        qualityRun.event === "workflow_dispatch" &&
+        qualityRun.head_sha === headSha &&
+        qualityRun.pull_requests?.length === 0 &&
+        isReusableQualityRun(qualityRun, repository))
     ) {
       return runId;
     }
@@ -128,7 +134,7 @@ export function findSuccessfulQualityRunId({
   return undefined;
 }
 
-function requireSuccessfulQuality(repository, prNumber, headSha) {
+export function requireSuccessfulQuality(repository, prNumber, headSha) {
   const pullRequest = ghApi(`repos/${repository}/pulls/${prNumber}`);
   if (!pullRequest.merge_commit_sha) {
     throw new Error(
@@ -161,6 +167,7 @@ function requireSuccessfulQuality(repository, prNumber, headSha) {
   console.log(
     `Verified Quality run ${qualityRunId} for prospective merge tree ${treeSha}.`,
   );
+  return { pullRequest, mergeCommit, treeSha };
 }
 
 export function main() {
