@@ -1160,7 +1160,7 @@ PoCで成立した方式を本番モジュールへ移植する。ただしYouTu
 サービス別：
 
 - YouTube: URLからvideoId抽出 → YouTube Data API v3 `videos.list(part=snippet)` → `title` / `description` / `thumbnails` 取得
-- Instagram: 公開OG metadataを第一経路とし、本文だけではレシピ情報が不足する場合は、ユーザーがFoodfolioへ共有して解析を依頼した公開投稿に限って`yt-dlp`によるmedia fallbackを使用する。画像・動画を区別して投稿内の順序を保持し、一部entryの取得失敗は投稿全体の取得失敗として扱う
+- Instagram: 公開OG metadataを第一経路とし、本文だけではレシピ情報が不足する場合は、ユーザーがFoodfolioへ共有して解析を依頼した公開投稿に限って`yt-dlp`によるmedia fallbackを使用する。画像・動画を区別して投稿内の順序を保持し、一部entryの取得失敗は投稿全体の取得失敗として扱う。画像候補は幅と高さから算出した画素数が最大のものを優先する。同点（寸法情報がない場合を含む）は候補内の`yt-dlp`推奨thumbnailを優先する
 - TikTok: 公開oEmbed metadata。タイトル解析で材料または手順が得られない場合のみ、許可条件を満たした環境で動画フォールバック
 - クラシル
 - クックパッド

@@ -1165,6 +1165,60 @@ describe("Instagram media metadata and HTTP download", () => {
     });
   });
 
+  it.each([
+    {
+      thumbnails: [
+        { url: "https://cdn.example/small.jpg" },
+        { url: "https://cdn.example/large.jpg" },
+      ],
+      thumbnail: "https://cdn.example/large.jpg",
+      expected: "https://cdn.example/large.jpg",
+    },
+    {
+      thumbnails: [
+        { url: "https://cdn.example/small.jpg", width: 150, height: 150 },
+        { url: "https://cdn.example/large.jpg", width: 1080, height: 1080 },
+      ],
+      thumbnail: "https://cdn.example/small.jpg",
+      expected: "https://cdn.example/large.jpg",
+    },
+    {
+      thumbnails: [
+        { url: "https://cdn.example/first.jpg" },
+        { url: "https://cdn.example/second.jpg" },
+      ],
+      thumbnail: "https://cdn.example/unlisted.jpg",
+      expected: "https://cdn.example/first.jpg",
+    },
+    {
+      thumbnails: [
+        { url: "https://cdn.example/first.jpg", width: 640, height: 640 },
+        { url: "https://cdn.example/second.jpg", width: 640, height: 640 },
+      ],
+      thumbnail: "https://cdn.example/second.jpg",
+      expected: "https://cdn.example/second.jpg",
+    },
+    {
+      thumbnails: [
+        { url: "https://cdn.example/first.jpg" },
+        { url: "https://cdn.example/second.jpg" },
+      ],
+      thumbnail: undefined,
+      expected: "https://cdn.example/first.jpg",
+    },
+  ])(
+    "uses the preferred yt-dlp thumbnail for equal-area candidates while preserving known larger images",
+    ({ thumbnails, thumbnail, expected }) => {
+      const result = parseInstagramMediaMetadata({
+        entries: [{ thumbnails, thumbnail }],
+      });
+      expect(result.assets).toEqual([
+        { index: 1, kind: "image", url: expected, httpHeaders: {} },
+      ]);
+      expect(result.unavailableEntryCount).toBe(0);
+    },
+  );
+
   it("streams a supported image to disk without buffering the collection", async () => {
     const directory = await mkdtemp(
       join(tmpdir(), "foodfolio-test-instagram-"),
