@@ -3,6 +3,24 @@
 `tasks/unreleased.md` で指定した必要な反映先がすべて反映済みになった項目を、日付とversion情報を保ったまま記録する。
 日付は日本時間（JST）の `YYYY-MM-DD`、iOSは `version (build)`、Cloud RunはGit SHAとservice revisionを記載する。
 
+## 2026-12-31
+
+- [x] `REL-20261231-02` Instagram画像の寸法情報がない場合に推奨画像候補を選ぶ
+  - 内容: 画像候補の画素数が同点の場合にyt-dlp推奨thumbnailを優先し、150×150の小画像が選ばれる不具合を修正する。既知の最大画素数選択、投稿順、動画処理は維持する
+  - PR: [#160](https://github.com/Kay-pht/foodfolio/pull/160)
+  - main反映: `3e9e937a980d88eec2ab78e2d859070da4fe3c73`（PR #160）
+  - 必要な反映先:
+    - [x] Cloud Run（dev API / Worker） — 反映日: `2026-12-31`、SHA: `3e9e937a980d88eec2ab78e2d859070da4fe3c73`、API `foodfolio-dev-api-00067-j6t` / Worker `foodfolio-dev-worker-00066-zgx`、Ready、traffic 100%、配信digest: `sha256:6ecf4a952bf272d8ef8c7340ba5e923cb0004963f3d3134956d869fb53cc208c`、OCI index: `sha256:3d25b1ef1383c903f662517dca4defb0f1326c6b343cb64900bcb0b08ecde320`、[自動デプロイ・照合成功](https://github.com/Kay-pht/foodfolio/actions/runs/52880167303)
+  - 備考: API health HTTP 200。実環境の一時テストユーザーから12/19に失敗した画像投稿を新規登録し、同Workerのinstagram_media経路で2回目の解析が完了（初回AI_SCHEMA_INVALIDで既存retry、材料9件・手順4件）。別の過去メタデータ失敗Reelも同Workerのinstagram_media経路で初回完了（材料15件・手順13件）。一時ユーザーを削除し再ログイン拒否を確認。既存利用者の失敗レシピは変更しない
+
+- [x] `REL-20261231-01` Instagram投稿のログイン画面リダイレクトで元投稿URLを保持する
+  - 内容: HTTPS直接投稿のHTML取得がInstagramログイン画面へリダイレクトされた場合、ログイン画面のmetadataを除外し、元投稿URLで既存の匿名media取得経路へ進む
+  - PR: [#159](https://github.com/Kay-pht/foodfolio/pull/159)
+  - main反映: `6d0a8eff111e82e423e26c10061ca9ff5e35672b`（PR #159）
+  - 必要な反映先:
+    - [x] Cloud Run（dev API / Worker） — 反映日: `2026-12-31`、SHA: `6d0a8eff111e82e423e26c10061ca9ff5e35672b`、API `foodfolio-dev-api-00066-msk` / Worker `foodfolio-dev-worker-00065-96z`、Ready、traffic 100%、配信digest: `sha256:520a804b334a0d7afc73fb8f20ed56c8235289b97030a972412e14312baee18a`、OCI index: `sha256:0cde4c3def0b9ffda06a54caf3412449c308f082070ee5e5422a39e0b7c260aa`、[自動デプロイ・照合成功](https://github.com/Kay-pht/foodfolio/actions/runs/52876794476)
+  - 備考: API health HTTP 200。実環境の一時テストユーザーから12/30の通知に一致する失敗Reel2件を新規登録し、同Workerの初回text経路で両方完了（材料8件・手順6件、材料7件・手順3件）。ログイン画面へのリダイレクト経路は本番試行では発生せず、制御再現によるローカル検証の証拠と区別する。元の失敗時の最終URLは未記録。テストユーザーの削除と再ログイン拒否を確認。#160の後続デプロイにも修正を含む
+
 ## 2026-10-16
 
 - [x] `REL-20261016-02` 稼働用レシピ解析の出力上限を10000トークンへ統一し、Z.aiの個別timeoutを180秒にする
