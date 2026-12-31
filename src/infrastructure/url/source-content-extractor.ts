@@ -109,6 +109,20 @@ export class ProductionSourceContentExtractor
     if (sourceType === "youtube") return this.extractYoutube(url);
     if (sourceType === "tiktok") return this.extractTikTok(url);
     const response = await this.http.get(url);
+    const finalUrl = new URL(response.finalUrl);
+    if (
+      sourceType === "instagram" &&
+      url.protocol === "https:" &&
+      /^\/(?:p|tv|reels?)\/[A-Za-z0-9_-]+\/?$/u.test(url.pathname) &&
+      sourceTypeForUrl(finalUrl) === "instagram" &&
+      /^\/accounts\/login\/?$/u.test(finalUrl.pathname)
+    )
+      return {
+        sourceType,
+        resolvedUrl: url.toString(),
+        imageUrl: null,
+        textForAi: null,
+      };
     const extracted = htmlContent(response.body);
     if (!extracted.text && sourceType !== "instagram")
       throw new AnalysisError(
