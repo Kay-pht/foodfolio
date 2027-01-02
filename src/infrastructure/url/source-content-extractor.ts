@@ -216,7 +216,10 @@ export class ProductionSourceContentExtractor
     const segments = url.pathname.split("/").filter(Boolean);
     const isLiteShortUrl =
       host === "lite.tiktok.com" && segments[0] === "t" && Boolean(segments[1]);
-    if (!isLiteShortUrl) return url;
+    const isStandardShortUrl =
+      (host === "vt.tiktok.com" || host === "vm.tiktok.com") &&
+      segments.length === 1;
+    if (!isLiteShortUrl && !isStandardShortUrl) return url;
 
     const response = await this.http.get(url, "tiktok_short_url");
     let redirectedUrl: URL;
@@ -226,7 +229,7 @@ export class ProductionSourceContentExtractor
       throw new AnalysisError(
         "SOURCE_CONTENT_UNAVAILABLE",
         false,
-        "TikTok Lite short URL resolved to an invalid URL",
+        "TikTok short URL resolved to an invalid URL",
         undefined,
         { sourceContentReason: "invalid_url" },
       );
@@ -237,7 +240,7 @@ export class ProductionSourceContentExtractor
       throw new AnalysisError(
         "SOURCE_CONTENT_UNAVAILABLE",
         false,
-        "TikTok Lite short URL did not resolve to a supported TikTok post",
+        "TikTok short URL did not resolve to a supported TikTok post",
         undefined,
         { sourceContentReason: "invalid_url" },
       );

@@ -1,0 +1,47 @@
+id: TIKTOK-SHORT-POST-001
+type: bug
+status: approved
+
+objective: Resolve standard TikTok short share URLs before selecting metadata extraction so photo posts do not reach the video-only oEmbed endpoint.
+
+requirements:
+  - id: TSP-1
+    condition: A vt.tiktok.com or vm.tiktok.com short URL resolves to a supported TikTok photo or video post.
+    expected: Resolve through SafeHttpClient, validate and canonicalize the resulting post, and select its existing photo or video extraction route.
+    verification:
+      - tests/unit/tiktok-source-content-extractor.test.ts
+      - tests/unit/tiktok-video-thumbnail.test.ts
+  - id: TSP-2
+    condition: Short URL resolution fails or resolves outside a supported TikTok post.
+    expected: Preserve HTTP error classification or reject the invalid result without making a metadata request.
+    verification:
+      - tests/unit/tiktok-source-content-extractor.test.ts
+
+edge_cases:
+  - Short links may contain tracking parameters or resolve to the same canonical post.
+  - Canonical photo and video URLs continue to skip preliminary resolution.
+
+security_invariants:
+  - Use the existing SafeHttpClient URL, DNS, redirect, timeout and size protections.
+  - Reconstruct the metadata input from a validated TikTok post reference.
+
+compatibility:
+  - Preserve TikTok Lite short URL behavior and existing video thumbnail recovery.
+  - No API, database or recipe storage contract changes.
+
+non_functional:
+  - Resolve each short URL once before metadata extraction.
+
+out_of_scope:
+  - Retrying existing failed recipes or modifying saved data.
+  - Unrelated URL shorteners.
+
+acceptance_criteria:
+  - Both standard short URL hosts reach photo metadata for photo posts, never oEmbed.
+  - A standard short URL for a video still reaches video oEmbed with the canonical URL.
+  - Invalid redirects do not reach a metadata endpoint.
+
+regression:
+  required: true
+  tests:
+    - tests/unit/tiktok-source-content-extractor.test.ts

@@ -6,6 +6,11 @@ PR作成前に、利用者の操作や実行環境の挙動が変わる項目を
 
 ## 未反映
 
+- [ ] `REL-20270102-01` TikTokの短縮共有URLから写真・動画の解析経路を正しく選ぶ
+  - 内容: `vt.tiktok.com` / `vm.tiktok.com` の短縮URLを展開し、投稿の種類に対応するmetadata取得経路へ渡す
+  - 必要な反映先:
+    - [ ] Cloud Run（dev API / Worker）
+
 - [ ] `REL-20261224-01` レシピ解析で取得内容を利用できない理由を記録する
   - 必要な反映先:
     - [ ] Cloud Run（dev Worker）

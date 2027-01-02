@@ -36,7 +36,15 @@ export function setup(
   post = posts[0]!,
 ) {
   const canonical = `https://www.tiktok.com/${post.author}/video/${post.id}`;
-  const get = vi.fn<SafeHttpClient["get"]>(async (url) => {
+  const get = vi.fn<SafeHttpClient["get"]>(async (url, operation) => {
+    if (operation === "tiktok_short_url") {
+      return {
+        finalUrl: canonical,
+        statusCode: 200,
+        contentType: "text/html",
+        body: fixture(post.id, "html"),
+      };
+    }
     if (url.pathname === "/oembed") {
       return {
         finalUrl: url.toString(),
