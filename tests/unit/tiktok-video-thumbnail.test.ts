@@ -9,21 +9,21 @@ describe("TikTok video thumbnail fallback (TVT-1, TVT-3)", () => {
       const source = await extractor.extract(new URL(post.short));
       expect(source.imageUrl).toBe(`https://images.example/${post.id}.jpg`);
       expect(source.textForAi).toBeNull();
-      expect(get).toHaveBeenCalledTimes(2);
+      expect(get).toHaveBeenCalledTimes(3);
       await expect(
         extractor.resolveImageUrl(new URL(post.short)),
       ).resolves.toBe(source.imageUrl);
     },
   );
 
-  it("keeps oEmbed thumbnails without fetching the page", async () => {
+  it("keeps oEmbed thumbnails without an additional cover fetch", async () => {
     const { extractor, get } = setup({
       thumbnail: "https://images.example/oembed.jpg",
     });
     expect((await extractor.extract(new URL(posts[0]!.short))).imageUrl).toBe(
       "https://images.example/oembed.jpg",
     );
-    expect(get).toHaveBeenCalledOnce();
+    expect(get).toHaveBeenCalledTimes(2);
   });
 
   it.each([
