@@ -8,6 +8,7 @@ PR作成前に、利用者の操作や実行環境の挙動が変わる項目を
 
 - [ ] `REL-20270102-01` TikTokの短縮共有URLから写真・動画の解析経路を正しく選ぶ
   - 内容: `vt.tiktok.com` / `vm.tiktok.com` の短縮URLを展開し、投稿の種類に対応するmetadata取得経路へ渡す
+  - PR: [#163](https://github.com/Kay-pht/foodfolio/pull/163)
   - 必要な反映先:
     - [ ] Cloud Run（dev API / Worker）
 
